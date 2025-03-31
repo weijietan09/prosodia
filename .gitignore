@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+*.egg
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Test / coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Model checkpoints and generated audio
+*.ckpt
+*.pt
+*.pth
+*.wav
+!tests/**/*.wav
+outputs/
+runs/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
