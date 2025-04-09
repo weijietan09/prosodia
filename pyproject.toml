@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prosodia"
+description = "提示可控的情感 / 韵律语音合成框架：文本 / 风格 / 情感提示驱动的 TTS，支持流式推理"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Cheng Jiawei" }]
+dynamic = ["version"]
+
+dependencies = [
+    "numpy>=1.23",
+    "torch>=2.0",
+]
+
+[tool.setuptools.dynamic]
+version = { attr = "prosodia.version.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
