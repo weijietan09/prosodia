@@ -9,15 +9,60 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [{ name = "Cheng Jiawei" }]
+keywords = [
+    "tts",
+    "text-to-speech",
+    "controllable-tts",
+    "emotional-tts",
+    "prosody",
+    "streaming",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dynamic = ["version"]
 
 dependencies = [
     "numpy>=1.23",
+    "pyyaml>=6.0",
     "torch>=2.0",
 ]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.6",
+    "mypy>=1.8",
+    "types-PyYAML",
+    "pre-commit>=3.5",
+]
+zh = [
+    "pypinyin>=0.49",
+]
+
+[project.urls]
+Homepage = "https://github.com/weijietan09/prosodia"
+Repository = "https://github.com/weijietan09/prosodia"
+Issues = "https://github.com/weijietan09/prosodia/issues"
+
+[project.scripts]
+prosodia = "prosodia.cli:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "prosodia.version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+testpaths = ["tests"]
+addopts = "-q"
