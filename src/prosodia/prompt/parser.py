@@ -1,0 +1,47 @@
+"""提示解析器（第一版）：识别情感与情感强度。
+
+采用可解释的“标签式”解析——扫描控制词典，命中即置位。相比端到端的黑盒，
+这样的规则解析零训练即可用、结果可预期，也便于给出“为什么这么读”的解释。
+后续再叠加韵律标量与可学习的提示编码器。
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from prosodia.control.controls import SynthesisControls
+from prosodia.prompt import lexicon
+from prosodia.prompt.tokenizer import TokenizedPrompt, tokenize
+
+
+@dataclass
+class PromptParser:
+    """把提示串解析为 :class:`SynthesisControls`。"""
+
+    default_intensity: float = 1.0
+
+    def parse(self, prompt: str) -> SynthesisControls:
+        tp = tokenize(prompt)
+        emotion = self._match_emotion(tp)
+        intensity = self._match_intensity(tp)
+        return SynthesisControls(emotion=emotion, intensity=intensity)
+
+    def _match_emotion(self, tp: TokenizedPrompt) -> str | None:
+        for keyword, name in lexicon.EMOTION_KEYWORDS.items():
+            if tp.contains(keyword):
+                return name
+        return None
+
+    def _match_intensity(self, tp: TokenizedPrompt) -> float:
+        intensity = self.default_intensity
+        for keyword, mult in lexicon.INTENSITY_KEYWORDS.items():
+            if tp.contains(keyword):
+                intensity *= mult
+                break
+        return intensity
+
+
+def parse_prompt(prompt: str) -> SynthesisControls:
+    """便捷函数：用默认解析器解析提示。"""
+
+    return PromptParser().parse(prompt)
