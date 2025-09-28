@@ -30,3 +30,57 @@ class ConditionalLayerNorm(nn.Module):
         scale = self.scale(cond).unsqueeze(1)
         shift = self.shift(cond).unsqueeze(1)
         return normed * (1.0 + scale) + shift
+
+
+class EmotionStyleConditioner(nn.Module):
+    """融合情感 id、强度、VAD 坐标与（可选）风格 embedding 成条件向量。
+
+    离散情感 id 提供类别先验，连续的强度与 VAD 提供细粒度、可插值的方向，
+    这种“离散 + 连续”的组合参考了 EmoSphere 的做法。除产出供 FiLM 使用的条件
+    向量外，还能把条件以相加方式直接注入音素序列。
+    """
+
+    def __init__(
+        self,
+        dim: int,
+        n_emotions: int,
+        cond_dim: int | None = None,
+        style_dim: int | None = None,
+    ) -> None:
+        super().__init__()
+        self.cond_dim = cond_dim or dim
+        e_dim = dim // 2
+        v_dim = dim // 4
+        i_dim = dim - e_dim - v_dim  # 保证三者之和恰为 dim
+
+        self.emotion_emb = nn.Embedding(n_emotions, e_dim)
+        self.vad_proj = nn.Linear(3, v_dim)
+        self.intensity_proj = nn.Linear(1, i_dim)
+
+        fuse_in = dim + (style_dim or 0)
+        self.style_dim = style_dim
+        self.fuse = nn.Linear(fuse_in, self.cond_dim)
+        self.norm = nn.LayerNorm(self.cond_dim)
+        self.to_bias = nn.Linear(self.cond_dim, dim)
+
+    def forward(
+        self,
+        emotion_id: torch.Tensor,
+        intensity: torch.Tensor,
+        vad: torch.Tensor,
+        style_embed: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        emo = self.emotion_emb(emotion_id)
+        inten = self.intensity_proj(intensity.unsqueeze(-1))
+        pos = self.vad_proj(vad)
+        parts = [emo, pos, inten]
+        if style_embed is not None:
+            parts.append(style_embed)
+        fused = torch.cat(parts, dim=-1)
+        cond = torch.nn.functional.softplus(self.fuse(fused))
+        return self.norm(cond)
+
+    def inject(self, seq: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
+        """把条件以相加方式广播注入到序列每一帧。"""
+
+        return seq + self.to_bias(cond).unsqueeze(1)
