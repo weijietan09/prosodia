@@ -9,6 +9,8 @@ from __future__ import annotations
 import torch
 from torch import nn
 
+from prosodia.models.length_regulator import LengthRegulator
+
 
 class VariancePredictor(nn.Module):
     def __init__(
@@ -45,3 +47,67 @@ class VariancePredictor(nn.Module):
         if mask is not None:
             out = out.masked_fill(mask, 0.0)
         return out
+
+
+class VarianceAdaptor(nn.Module):
+    """时长 / 基频 / 能量适配器。
+
+    在音素级预测三种方差，把量化后的基频、能量 embedding 加回隐藏表示，再按
+    时长做长度调节，扩展到帧级。基频、能量的连续值量化到 ``n_bins`` 个桶后查表，
+    以获得更平滑、可解释的条件。
+    """
+
+    def __init__(
+        self,
+        dim: int,
+        filter_size: int = 192,
+        kernel_size: int = 3,
+        dropout: float = 0.5,
+        n_bins: int = 256,
+        pitch_min: float = 0.0,
+        pitch_max: float = 11.0,
+        energy_min: float = 0.0,
+        energy_max: float = 4.0,
+    ) -> None:
+        super().__init__()
+        self.duration_predictor = VariancePredictor(dim, filter_size, kernel_size, dropout)
+        self.pitch_predictor = VariancePredictor(dim, filter_size, kernel_size, dropout)
+        self.energy_predictor = VariancePredictor(dim, filter_size, kernel_size, dropout)
+        self.length_regulator = LengthRegulator()
+
+        self.n_bins = n_bins
+        self.register_buffer("pitch_bins", torch.linspace(pitch_min, pitch_max, n_bins - 1))
+        self.register_buffer("energy_bins", torch.linspace(energy_min, energy_max, n_bins - 1))
+        self.pitch_embed = nn.Embedding(n_bins, dim)
+        self.energy_embed = nn.Embedding(n_bins, dim)
+
+    def _embed(
+        self, values: torch.Tensor, bins: torch.Tensor, table: nn.Embedding
+    ) -> torch.Tensor:
+        buckets = torch.bucketize(values, bins)
+        return table(buckets)
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        padding_mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
+        log_duration = self.duration_predictor(x, padding_mask)
+        pitch = self.pitch_predictor(x, padding_mask)
+        energy = self.energy_predictor(x, padding_mask)
+
+        x = x + self._embed(pitch, self.pitch_bins, self.pitch_embed)
+        x = x + self._embed(energy, self.energy_bins, self.energy_embed)
+
+        durations = torch.round(torch.exp(log_duration) - 1.0).clamp(min=0)
+        if padding_mask is not None:
+            durations = durations.masked_fill(padding_mask, 0)
+
+        expanded, lengths = self.length_regulator(x, durations)
+        predictions = {
+            "log_duration": log_duration,
+            "duration": durations,
+            "pitch": pitch,
+            "energy": energy,
+        }
+        return expanded, lengths, predictions
