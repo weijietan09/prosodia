@@ -97,17 +97,38 @@ class AcousticModel(nn.Module):
     ) -> torch.Tensor:
         """音素 + 条件 -> 条件化后的音素级隐藏表示。"""
 
+        text = self._encode_text(phoneme_ids, lengths)
+        return self._condition(text, emotion_id, intensity, vad, style_embed)
+
+    def _encode_text(
+        self, phoneme_ids: torch.Tensor, lengths: torch.Tensor | None = None
+    ) -> torch.Tensor:
         padding_mask = None
         if lengths is not None:
             padding_mask = lengths_to_padding_mask(lengths, phoneme_ids.size(1))
-
         x = self.phoneme_emb(phoneme_ids)
-        x = self.encoder(x, key_padding_mask=padding_mask)
+        return self.encoder(x, key_padding_mask=padding_mask)
 
+    def _condition(
+        self,
+        text: torch.Tensor,
+        emotion_id: torch.Tensor,
+        intensity: torch.Tensor,
+        vad: torch.Tensor,
+        style_embed: torch.Tensor | None = None,
+    ) -> torch.Tensor:
         cond = self.conditioner(emotion_id, intensity, vad, style_embed)
-        x = self.conditioner.inject(x, cond)
-        x = self.cond_ln(x, cond)
-        return x
+        x = self.conditioner.inject(text, cond)
+        return self.cond_ln(x, cond)
+
+    def _null_like(self, ref: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """构造“无条件”分支（中性情感、零强度、零 VAD），用于分类器无关引导。"""
+
+        batch = ref.size(0)
+        emotion_id = torch.zeros(batch, dtype=torch.long, device=ref.device)
+        intensity = torch.zeros(batch, device=ref.device)
+        vad = torch.zeros(batch, 3, device=ref.device)
+        return emotion_id, intensity, vad
 
     def decode(
         self,
@@ -138,9 +159,20 @@ class AcousticModel(nn.Module):
         d_control: float = 1.0,
         p_control: float = 1.0,
         e_control: float = 1.0,
+        cfg_scale: float = 1.0,
     ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
-        """端到端推理：音素 + 条件 -> 梅尔谱。"""
+        """端到端推理：音素 + 条件 -> 梅尔谱。
+
+        ``cfg_scale > 1`` 时启用分类器无关引导（CFG）：在特征层把条件分支与无条件
+        分支按 ``h_null + scale * (h_cond - h_null)`` 组合，从而放大提示的影响，同时
+        保持单一对齐路径（避免两分支时长不一致）。
+        """
 
         self.eval()
-        features = self.encode(phoneme_ids, emotion_id, intensity, vad, style_embed)
+        text = self._encode_text(phoneme_ids)
+        features = self._condition(text, emotion_id, intensity, vad, style_embed)
+        if cfg_scale != 1.0:
+            null_emotion, null_intensity, null_vad = self._null_like(phoneme_ids)
+            null_features = self._condition(text, null_emotion, null_intensity, null_vad, None)
+            features = null_features + cfg_scale * (features - null_features)
         return self.decode(features, d_control, p_control, e_control)
