@@ -21,9 +21,7 @@ class PositionalEncoding(nn.Module):
         super().__init__()
         pe = torch.zeros(max_len, dim)
         position = torch.arange(0, max_len, dtype=torch.float32).unsqueeze(1)
-        div = torch.exp(
-            torch.arange(0, dim, 2, dtype=torch.float32) * (-math.log(10000.0) / dim)
-        )
+        div = torch.exp(torch.arange(0, dim, 2, dtype=torch.float32) * (-math.log(10000.0) / dim))
         pe[:, 0::2] = torch.sin(position * div)
         pe[:, 1::2] = torch.cos(position * div)
         self.register_buffer("pe", pe.unsqueeze(0))
@@ -103,8 +101,7 @@ class TransformerStack(nn.Module):
         super().__init__()
         self.pos = PositionalEncoding(dim)
         self.layers = nn.ModuleList(
-            FFTBlock(dim, n_heads, ffn_dim, kernel_size, dropout)
-            for _ in range(n_layers)
+            FFTBlock(dim, n_heads, ffn_dim, kernel_size, dropout) for _ in range(n_layers)
         )
 
     def forward(

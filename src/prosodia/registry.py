@@ -28,9 +28,7 @@ class Registry(Generic[T]):
         self.namespace = namespace
         self._items: dict[str, T] = {}
 
-    def register(
-        self, key: str, value: T | None = None
-    ) -> T | Callable[[T], T]:
+    def register(self, key: str, value: T | None = None) -> T | Callable[[T], T]:
         if value is not None:
             self._insert(key, value)
             return value
@@ -51,9 +49,7 @@ class Registry(Generic[T]):
             return self._items[key]
         except KeyError as exc:
             available = ", ".join(sorted(self._items)) or "<空>"
-            raise ProsodiaError(
-                f"{self.namespace} 中没有 {key!r}；可选项：{available}"
-            ) from exc
+            raise ProsodiaError(f"{self.namespace} 中没有 {key!r}；可选项：{available}") from exc
 
     def keys(self) -> list[str]:
         return list(self._items)

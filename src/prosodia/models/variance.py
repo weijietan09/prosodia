@@ -28,15 +28,11 @@ class VariancePredictor(nn.Module):
                 nn.Conv1d(filter_size, filter_size, kernel_size, padding=pad),
             ]
         )
-        self.norms = nn.ModuleList(
-            [nn.LayerNorm(filter_size), nn.LayerNorm(filter_size)]
-        )
+        self.norms = nn.ModuleList([nn.LayerNorm(filter_size), nn.LayerNorm(filter_size)])
         self.dropout = nn.Dropout(dropout)
         self.proj = nn.Linear(filter_size, 1)
 
-    def forward(
-        self, x: torch.Tensor, mask: torch.Tensor | None = None
-    ) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None) -> torch.Tensor:
         """返回 ``(B, T)`` 的逐帧标量预测。"""
 
         y = x
@@ -81,9 +77,7 @@ class VarianceAdaptor(nn.Module):
         self.pitch_embed = nn.Embedding(n_bins, dim)
         self.energy_embed = nn.Embedding(n_bins, dim)
 
-    def _embed(
-        self, values: torch.Tensor, bins: torch.Tensor, table: nn.Embedding
-    ) -> torch.Tensor:
+    def _embed(self, values: torch.Tensor, bins: torch.Tensor, table: nn.Embedding) -> torch.Tensor:
         buckets = torch.bucketize(values, bins)
         return table(buckets)
 
