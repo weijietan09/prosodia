@@ -64,6 +64,7 @@ class VarianceAdaptor(nn.Module):
         pitch_max: float = 11.0,
         energy_min: float = 0.0,
         energy_max: float = 4.0,
+        min_duration: int = 1,
     ) -> None:
         super().__init__()
         self.duration_predictor = VariancePredictor(dim, filter_size, kernel_size, dropout)
@@ -72,6 +73,7 @@ class VarianceAdaptor(nn.Module):
         self.length_regulator = LengthRegulator()
 
         self.n_bins = n_bins
+        self.min_duration = min_duration
         self.register_buffer("pitch_bins", torch.linspace(pitch_min, pitch_max, n_bins - 1))
         self.register_buffer("energy_bins", torch.linspace(energy_min, energy_max, n_bins - 1))
         self.pitch_embed = nn.Embedding(n_bins, dim)
@@ -96,7 +98,9 @@ class VarianceAdaptor(nn.Module):
         x = x + self._embed(pitch, self.pitch_bins, self.pitch_embed)
         x = x + self._embed(energy, self.energy_bins, self.energy_embed)
 
-        durations = torch.round((torch.exp(log_duration) - 1.0) * d_control).clamp(min=0)
+        durations = torch.round((torch.exp(log_duration) - 1.0) * d_control).clamp(
+            min=self.min_duration
+        )
         if padding_mask is not None:
             durations = durations.masked_fill(padding_mask, 0)
 
