@@ -66,7 +66,8 @@ class GriffinLimVocoder(nn.Module):
     def forward(self, log_mel: torch.Tensor) -> torch.Tensor:
         mag = self.mel_to_linear(log_mel) ** self.power
         n_frames = mag.size(-1)
-        length = self.hop_length * max(n_frames - 1, 1)
+        # 保证重建波形至少有一个完整帧长，避免短输入时 STFT 反射填充越界。
+        length = max(self.hop_length * max(n_frames - 1, 1), self.n_fft)
 
         angles = torch.zeros_like(mag)
         spec = torch.polar(mag, angles)
