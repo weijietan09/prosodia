@@ -17,6 +17,8 @@ from prosodia.models.attention import MultiHeadAttention
 class PositionalEncoding(nn.Module):
     """固定的正弦位置编码。"""
 
+    pe: torch.Tensor
+
     def __init__(self, dim: int, max_len: int = 4096) -> None:
         super().__init__()
         pe = torch.zeros(max_len, dim)

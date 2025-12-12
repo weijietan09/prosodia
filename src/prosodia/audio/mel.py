@@ -57,6 +57,8 @@ def linear_to_mel_basis(mel_fb: torch.Tensor) -> torch.Tensor:
 class MelSpectrogram(nn.Module):
     """波形 -> 对数梅尔谱。"""
 
+    mel_basis: torch.Tensor
+
     def __init__(
         self,
         sample_rate: int = 22050,
