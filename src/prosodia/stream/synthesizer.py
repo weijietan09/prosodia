@@ -7,7 +7,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 
 import numpy as np
 
@@ -17,6 +17,8 @@ from prosodia.stream.cache import StreamState
 from prosodia.stream.chunker import ChunkScheduler
 from prosodia.stream.overlap import OverlapAdder
 from prosodia.synth import Synthesizer
+
+_BOUNDARY = "。！？；.!?;\n"
 
 
 class StreamingSynthesizer:
@@ -70,3 +72,45 @@ class StreamingSynthesizer:
             if out.size:
                 state.advance(out.size)
                 yield out
+
+    def stream_texts(
+        self,
+        pieces: Iterable[str],
+        prompt: str | None = None,
+        controls: SynthesisControls | None = None,
+        use_cfg: bool = True,
+        max_chars: int = 60,
+    ) -> Iterator[np.ndarray]:
+        """从文本片段的可迭代对象增量合成（如逐字到达的字幕 / LLM token 流）。
+
+        片段先按句末标点或 ``max_chars`` 切成句子，再逐句合成；整段流式过程共享
+        同一个重叠相加器，使跨句音频保持连续。
+        """
+
+        adder = OverlapAdder(self.overlap_samples)
+        state = StreamState()
+        for sentence in self._segment(pieces, max_chars):
+            yield from self._stream_one(sentence, prompt, controls, use_cfg, adder, state)
+        tail = adder.flush()
+        if tail.size:
+            yield tail
+
+    @staticmethod
+    def _segment(pieces: Iterable[str], max_chars: int) -> Iterator[str]:
+        buffer = ""
+        for piece in pieces:
+            buffer += piece
+            while True:
+                idx = next((i for i, ch in enumerate(buffer) if ch in _BOUNDARY), None)
+                if idx is not None:
+                    sentence = buffer[: idx + 1].strip()
+                    buffer = buffer[idx + 1 :]
+                    if sentence:
+                        yield sentence
+                elif len(buffer) >= max_chars:
+                    yield buffer[:max_chars].strip()
+                    buffer = buffer[max_chars:]
+                else:
+                    break
+        if buffer.strip():
+            yield buffer.strip()
