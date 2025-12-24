@@ -1,6 +1,13 @@
-"""命令行入口（骨架）。
+"""命令行入口。
 
-子命令会在后续逐步接入；此处先搭好参数解析与统一的返回码约定。
+子命令：
+- ``synth``    合成一段语音并存成 wav；
+- ``stream``   流式合成，边合成边写出（后续接入）；
+- ``prompt``   解析提示、打印推断出的控制量（后续接入）；
+- ``emotions`` 列出内置情感及其 VAD 锚点（后续接入）。
+
+重的依赖（torch / 声学模型）都在各子命令内部惰性导入，保证 ``--help`` 与轻量
+子命令快速响应。
 """
 
 from __future__ import annotations
@@ -8,6 +15,7 @@ from __future__ import annotations
 import argparse
 from collections.abc import Sequence
 
+from prosodia.control.controls import SynthesisControls
 from prosodia.version import __version__
 
 
@@ -16,13 +24,56 @@ def build_parser() -> argparse.ArgumentParser:
         prog="prosodia",
         description="提示可控的情感 / 韵律语音合成框架",
     )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"prosodia {__version__}",
-    )
-    parser.set_defaults(handler=None)
+    parser.add_argument("--version", action="version", version=f"prosodia {__version__}")
+    sub = parser.add_subparsers(dest="command")
+
+    _add_synth_parser(sub)
     return parser
+
+
+def _add_synth_parser(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("synth", help="合成语音并保存为 wav")
+    p.add_argument("text", help="要合成的文本")
+    p.add_argument("-o", "--out", default="out.wav", help="输出 wav 路径")
+    p.add_argument("--prompt", default=None, help="风格 / 情感提示")
+    p.add_argument("--emotion", default=None, help="情感类别，覆盖提示解析结果")
+    p.add_argument("--speed", type=float, default=None, help="语速倍率")
+    p.add_argument("--pitch", type=float, default=None, help="基频倍率")
+    p.add_argument("--energy", type=float, default=None, help="能量倍率")
+    p.add_argument("--intensity", type=float, default=None, help="情感强度")
+    p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
+    p.set_defaults(handler=_cmd_synth)
+
+
+def _controls_from_args(args: argparse.Namespace) -> SynthesisControls:
+    from prosodia.prompt.parser import parse_prompt
+
+    base = parse_prompt(args.prompt) if args.prompt else SynthesisControls()
+    changes = {}
+    if args.emotion is not None:
+        changes["emotion"] = args.emotion
+    if args.speed is not None:
+        changes["speed"] = args.speed
+    if args.pitch is not None:
+        changes["pitch"] = args.pitch
+    if args.energy is not None:
+        changes["energy"] = args.energy
+    if args.intensity is not None:
+        changes["intensity"] = args.intensity
+    return base.merged(**changes) if changes else base
+
+
+def _cmd_synth(args: argparse.Namespace) -> int:
+    from prosodia.audio.io import save_wav
+    from prosodia.synth import Synthesizer
+
+    controls = _controls_from_args(args)
+    synth = Synthesizer()
+    wav = synth.synthesize(args.text, controls=controls, use_cfg=not args.no_cfg)
+    save_wav(args.out, wav, synth.sample_rate)
+    duration = wav.shape[0] / synth.sample_rate
+    print(f"已写出 {args.out}（{duration:.2f}s，{controls.describe()}）")
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
