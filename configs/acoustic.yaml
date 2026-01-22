@@ -1,0 +1,29 @@
+# 声学模型配置。数值对应 prosodia.config 的 ModelConfig / VarianceConfig 默认值。
+
+model:
+  hidden_dim: 192
+  n_heads: 2
+  n_enc_layers: 4
+  n_dec_layers: 4
+  ffn_dim: 768
+  conv_kernel: 9
+  dropout: 0.1
+
+variance:
+  filter_size: 192
+  kernel_size: 3
+  dropout: 0.5
+  n_bins: 256
+  pitch_min: 0.0
+  pitch_max: 11.0
+  energy_min: 0.0
+  energy_max: 4.0
+
+prompt:
+  embed_dim: 192
+  n_layers: 2
+  n_heads: 2
+  max_tokens: 64
+
+n_emotions: 8
+cfg_scale: 1.5
