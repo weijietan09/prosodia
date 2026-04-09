@@ -67,9 +67,16 @@ class GriffinLimVocoder(nn.Module):
 
     def forward(self, log_mel: torch.Tensor) -> torch.Tensor:
         mag = self.mel_to_linear(log_mel) ** self.power
+
+        # 帧数过少时，自然重建长度会小于 n_fft，导致 STFT 反射填充越界。
+        # 复制末帧把梅尔谱补到最小帧数，使 istft/stft 往返保持帧数一致。
+        min_frames = self.n_fft // self.hop_length + 1
+        if mag.size(-1) < min_frames:
+            pad = min_frames - mag.size(-1)
+            mag = torch.nn.functional.pad(mag, (0, pad), mode="replicate")
+
         n_frames = mag.size(-1)
-        # 保证重建波形至少有一个完整帧长，避免短输入时 STFT 反射填充越界。
-        length = max(self.hop_length * max(n_frames - 1, 1), self.n_fft)
+        length = self.hop_length * (n_frames - 1)
 
         angles = torch.zeros_like(mag)
         spec = torch.polar(mag, angles)
