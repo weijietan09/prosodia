@@ -6,10 +6,15 @@
 
 from __future__ import annotations
 
+import math
+
 import torch
 from torch import nn
 
 from prosodia.models.length_regulator import LengthRegulator
+
+# 时长预测取指数前对 log 值封顶，避免未训练 / 异常输入时 exp 溢出成巨大帧数。
+_LOG_DURATION_MAX = math.log(1000.0)
 
 
 class VariancePredictor(nn.Module):
@@ -101,9 +106,9 @@ class VarianceAdaptor(nn.Module):
         x = x + self._embed(pitch, self.pitch_bins, self.pitch_embed)
         x = x + self._embed(energy, self.energy_bins, self.energy_embed)
 
-        durations = torch.round((torch.exp(log_duration) - 1.0) * d_control).clamp(
-            min=self.min_duration
-        )
+        durations = torch.round(
+            (torch.exp(log_duration.clamp(max=_LOG_DURATION_MAX)) - 1.0) * d_control
+        ).clamp(min=self.min_duration)
         if padding_mask is not None:
             durations = durations.masked_fill(padding_mask, 0)
 
