@@ -43,7 +43,8 @@ class ChunkScheduler:
         start = 0
         while start < total_frames:
             end = min(start + self.chunk_frames, total_frames)
-            context_end = end + self.lookahead_frames
+            # 前瞻不能越过序列末尾。
+            context_end = min(end + self.lookahead_frames, total_frames)
             spans.append(ChunkSpan(start, end, context_end))
             start = end
         return spans
