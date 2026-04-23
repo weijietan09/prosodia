@@ -31,10 +31,6 @@ def emotion_names() -> list[str]:
     return list(_NAMES)
 
 
-def num_emotions() -> int:
-    return len(_NAMES)
-
-
 def anchor(emotion: str) -> VADPoint:
     """返回情感的 VAD 锚点。"""
 
