@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 
 from prosodia.control.controls import SynthesisControls
@@ -161,8 +162,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     handler = getattr(args, "handler", None)
     if handler is None:
-        parser.print_help()
-        return 0
+        # 未指定子命令：打印用法到 stderr，并以约定的用法错误码 2 退出。
+        parser.print_help(sys.stderr)
+        return 2
     result: int = handler(args)
     return result
 
