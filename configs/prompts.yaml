@@ -1,0 +1,37 @@
+# 情感与风格提示目录（说明性配置）。
+#
+# 代码中的 prosodia.control.emotion 持有权威默认值；这里以可读形式列出，方便
+# 查阅每个情感的 VAD 锚点（valence 愉悦度 / arousal 唤醒度 / dominance 支配度，
+# 取值范围 [-1, 1]）与常见触发词。自定义时可据此派生。
+
+emotions:
+  neutral:   { valence:  0.0, arousal:  0.0, dominance:  0.0, keywords_zh: [中性, 平静, 平淡], keywords_en: [neutral, calm, plain] }
+  happy:     { valence:  0.8, arousal:  0.6, dominance:  0.4, keywords_zh: [开心, 高兴, 愉快, 欢快], keywords_en: [happy, joyful, cheerful] }
+  sad:       { valence: -0.7, arousal: -0.4, dominance: -0.4, keywords_zh: [伤心, 难过, 低落, 悲伤], keywords_en: [sad, sorrow, down] }
+  angry:     { valence: -0.6, arousal:  0.8, dominance:  0.6, keywords_zh: [生气, 愤怒, 恼火], keywords_en: [angry, furious, mad] }
+  fear:      { valence: -0.6, arousal:  0.7, dominance: -0.6, keywords_zh: [害怕, 恐惧, 惊恐], keywords_en: [fear, afraid, scared] }
+  surprise:  { valence:  0.3, arousal:  0.8, dominance:  0.0, keywords_zh: [惊讶, 吃惊, 意外], keywords_en: [surprise, astonished] }
+  gentle:    { valence:  0.5, arousal: -0.3, dominance: -0.1, keywords_zh: [温柔, 柔和, 亲切], keywords_en: [gentle, tender, soft] }
+  excited:   { valence:  0.7, arousal:  0.9, dominance:  0.5, keywords_zh: [激动, 兴奋], keywords_en: [excited, thrilled] }
+
+# 韵律触发词 -> 标量调整（乘性，作用在中性值 1.0 上）
+prosody:
+  speed:
+    快: 1.35
+    慢: 0.7
+    快速: 1.4
+    缓慢: 0.65
+    slow: 0.7
+    fast: 1.35
+  pitch:
+    高: 1.2
+    低: 0.85
+    尖: 1.3
+    high: 1.2
+    low: 0.85
+  energy:
+    响: 1.3
+    轻: 0.75
+    用力: 1.4
+    loud: 1.3
+    soft: 0.8
