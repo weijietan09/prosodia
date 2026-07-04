@@ -28,6 +28,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command")
 
     _add_synth_parser(sub)
+    _add_stream_parser(sub)
     return parser
 
 
@@ -43,6 +44,15 @@ def _add_synth_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--intensity", type=float, default=None, help="情感强度")
     p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
     p.set_defaults(handler=_cmd_synth)
+
+
+def _add_stream_parser(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("stream", help="流式合成，逐块产出并拼接保存")
+    p.add_argument("text", help="要合成的文本")
+    p.add_argument("-o", "--out", default="stream.wav", help="输出 wav 路径")
+    p.add_argument("--prompt", default=None, help="风格 / 情感提示")
+    p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
+    p.set_defaults(handler=_cmd_stream)
 
 
 def _controls_from_args(args: argparse.Namespace) -> SynthesisControls:
@@ -73,6 +83,30 @@ def _cmd_synth(args: argparse.Namespace) -> int:
     save_wav(args.out, wav, synth.sample_rate)
     duration = wav.shape[0] / synth.sample_rate
     print(f"已写出 {args.out}（{duration:.2f}s，{controls.describe()}）")
+    return 0
+
+
+def _cmd_stream(args: argparse.Namespace) -> int:
+    import numpy as np
+
+    from prosodia.audio.io import save_wav
+    from prosodia.stream import StreamingSynthesizer
+
+    controls = _controls_from_args(args)
+    streamer = StreamingSynthesizer()
+    chunks: list[np.ndarray] = []
+    for i, chunk in enumerate(
+        streamer.stream(args.text, controls=controls, use_cfg=not args.no_cfg)
+    ):
+        chunks.append(chunk)
+        print(f"块 {i}: {chunk.shape[0]} 样本")
+    if not chunks:
+        print("未产出任何音频块")
+        return 1
+    wav = np.concatenate(chunks)
+    save_wav(args.out, wav, streamer.synth.sample_rate)
+    duration = wav.shape[0] / streamer.synth.sample_rate
+    print(f"已写出 {args.out}（{len(chunks)} 块，共 {duration:.2f}s）")
     return 0
 
 
