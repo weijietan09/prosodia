@@ -41,9 +41,7 @@ def anchor(emotion: str) -> VADPoint:
     try:
         return _CATALOG[emotion]
     except KeyError as exc:
-        raise ProsodiaError(
-            f"未知情感 {emotion!r}；可选：{', '.join(_NAMES)}"
-        ) from exc
+        raise ProsodiaError(f"未知情感 {emotion!r}；可选：{', '.join(_NAMES)}") from exc
 
 
 def emotion_index(emotion: str) -> int:

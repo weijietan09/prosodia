@@ -79,9 +79,7 @@ class VADPoint:
     def to_spherical(self) -> Spherical:
         """转换到球坐标（radius=强度，azimuth/elevation=方向）。"""
 
-        radius = math.sqrt(
-            self.valence**2 + self.arousal**2 + self.dominance**2
-        )
+        radius = math.sqrt(self.valence**2 + self.arousal**2 + self.dominance**2)
         if radius < 1e-8:
             return Spherical(0.0, 0.0, 0.0)
         azimuth = math.atan2(self.arousal, self.valence)

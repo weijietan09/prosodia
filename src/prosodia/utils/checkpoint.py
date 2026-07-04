@@ -32,7 +32,9 @@ def load_checkpoint(path: str | Path, map_location: str = "cpu") -> dict[str, An
     return torch.load(str(path), map_location=map_location, weights_only=False)
 
 
-def load_model_state(model: nn.Module, checkpoint: dict[str, Any], strict: bool = True) -> nn.Module:
+def load_model_state(
+    model: nn.Module, checkpoint: dict[str, Any], strict: bool = True
+) -> nn.Module:
     """把检查点中的权重加载进模型。"""
 
     model.load_state_dict(checkpoint["model"], strict=strict)
