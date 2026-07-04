@@ -173,6 +173,9 @@ class AcousticModel(nn.Module):
         features = self._condition(text, emotion_id, intensity, vad, style_embed)
         if cfg_scale != 1.0:
             null_emotion, null_intensity, null_vad = self._null_like(phoneme_ids)
-            null_features = self._condition(text, null_emotion, null_intensity, null_vad, None)
+            null_style = torch.zeros_like(style_embed) if style_embed is not None else None
+            null_features = self._condition(
+                text, null_emotion, null_intensity, null_vad, null_style
+            )
             features = null_features + cfg_scale * (features - null_features)
         return self.decode(features, d_control, p_control, e_control)
