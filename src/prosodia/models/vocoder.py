@@ -34,6 +34,8 @@ class GriffinLimVocoder(nn.Module):
     输入对数梅尔谱 ``(B, n_mels, T)``，输出波形 ``(B, samples)``。
     """
 
+    inv_mel: torch.Tensor
+
     def __init__(
         self,
         sample_rate: int = 22050,

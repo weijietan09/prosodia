@@ -53,6 +53,9 @@ class VarianceAdaptor(nn.Module):
     以获得更平滑、可解释的条件。
     """
 
+    pitch_bins: torch.Tensor
+    energy_bins: torch.Tensor
+
     def __init__(
         self,
         dim: int,
