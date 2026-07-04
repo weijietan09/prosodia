@@ -78,3 +78,42 @@ class FFTBlock(nn.Module):
         x = self.norm1(x + self.dropout(attn))
         x = self.norm2(x + self.dropout(self.ffn(x)))
         return x
+
+
+def lengths_to_padding_mask(lengths: torch.Tensor, max_len: int | None = None) -> torch.Tensor:
+    """由有效长度构造 padding 掩码，``True`` 表示该位为 padding。"""
+
+    max_len = int(lengths.max().item()) if max_len is None else max_len
+    idx = torch.arange(max_len, device=lengths.device)[None, :]
+    return idx >= lengths[:, None]
+
+
+class TransformerStack(nn.Module):
+    """位置编码 + 若干 FFT 块，编码器与解码器共用同一结构。"""
+
+    def __init__(
+        self,
+        dim: int,
+        n_layers: int,
+        n_heads: int,
+        ffn_dim: int,
+        kernel_size: int = 9,
+        dropout: float = 0.1,
+    ) -> None:
+        super().__init__()
+        self.pos = PositionalEncoding(dim)
+        self.layers = nn.ModuleList(
+            FFTBlock(dim, n_heads, ffn_dim, kernel_size, dropout)
+            for _ in range(n_layers)
+        )
+
+    def forward(
+        self,
+        x: torch.Tensor,
+        key_padding_mask: torch.Tensor | None = None,
+        causal: bool = False,
+    ) -> torch.Tensor:
+        x = self.pos(x)
+        for layer in self.layers:
+            x = layer(x, key_padding_mask=key_padding_mask, causal=causal)
+        return x
