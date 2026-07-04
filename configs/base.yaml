@@ -1,0 +1,23 @@
+# prosodia 默认配置。数值与 prosodia.config 中的 dataclass 默认值保持一致，
+# 这里显式列出，方便派生自定义配置时只覆盖需要的字段。
+
+audio:
+  sample_rate: 22050
+  n_fft: 1024
+  hop_length: 256
+  win_length: 1024
+  n_mels: 80
+  fmin: 0.0
+  fmax: 8000.0
+
+model:
+  hidden_dim: 192
+  n_heads: 2
+  n_enc_layers: 4
+  n_dec_layers: 4
+  ffn_dim: 768
+  conv_kernel: 9
+  dropout: 0.1
+
+n_emotions: 8
+cfg_scale: 1.5
