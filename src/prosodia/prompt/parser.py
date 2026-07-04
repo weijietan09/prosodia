@@ -36,10 +36,15 @@ class PromptParser:
         )
 
     def _match_emotion(self, tp: TokenizedPrompt) -> str | None:
+        # 命中多个情感词时，选在提示中出现位置最靠前的，行为更可预期。
+        best: str | None = None
+        best_pos: int | None = None
         for keyword, name in lexicon.EMOTION_KEYWORDS.items():
             if tp.contains(keyword):
-                return name
-        return None
+                pos = tp.text.find(keyword)
+                if best_pos is None or pos < best_pos:
+                    best_pos, best = pos, name
+        return best
 
     def _match_intensity(self, tp: TokenizedPrompt) -> float:
         intensity = self.default_intensity
