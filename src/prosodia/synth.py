@@ -6,12 +6,14 @@
 
 from __future__ import annotations
 
+import numpy as np
 import torch
 
 from prosodia.config import ProsodiaConfig, load_config
 from prosodia.control.controls import SynthesisControls
 from prosodia.control.emotion import emotion_index, vad_for
 from prosodia.models.acoustic import AcousticModel
+from prosodia.models.vocoder import GriffinLimVocoder
 from prosodia.prompt.encoder import PromptEncoder
 from prosodia.prompt.parser import parse_prompt
 from prosodia.text.frontend import TextFrontend
@@ -24,6 +26,7 @@ class Synthesizer:
         frontend: TextFrontend | None = None,
         model: AcousticModel | None = None,
         prompt_encoder: PromptEncoder | None = None,
+        vocoder: torch.nn.Module | None = None,
         device: str = "cpu",
     ) -> None:
         self.config = config or load_config()
@@ -43,6 +46,19 @@ class Synthesizer:
         ).to(self.device)
 
         self.model = (model or self._build_model(style_dim)).to(self.device)
+        self.vocoder = (vocoder or self._build_vocoder()).to(self.device)
+
+    def _build_vocoder(self) -> GriffinLimVocoder:
+        a = self.config.audio
+        return GriffinLimVocoder(
+            sample_rate=a.sample_rate,
+            n_fft=a.n_fft,
+            hop_length=a.hop_length,
+            win_length=a.win_length,
+            n_mels=a.n_mels,
+            fmin=a.fmin,
+            fmax=a.fmax,
+        )
 
     def _build_model(self, style_dim: int) -> AcousticModel:
         m, a, v = self.config.model, self.config.audio, self.config.variance
@@ -112,3 +128,24 @@ class Synthesizer:
             cfg_scale=cfg_scale,
         )
         return mel
+
+    def synthesize(
+        self,
+        text: str,
+        prompt: str | None = None,
+        controls: SynthesisControls | None = None,
+        use_cfg: bool = True,
+    ) -> np.ndarray:
+        """文本（可带提示）-> 波形，返回 ``[-1, 1]`` 的一维 numpy 数组。"""
+
+        mel = self.text_to_mel(text, prompt=prompt, controls=controls, use_cfg=use_cfg)
+        wav = self.vocoder(mel.transpose(1, 2))
+        audio = wav.squeeze(0).detach().cpu().numpy()
+        peak = float(np.max(np.abs(audio))) if audio.size else 0.0
+        if peak > 1.0:
+            audio = audio / peak
+        return audio.astype(np.float32)
+
+    @property
+    def sample_rate(self) -> int:
+        return self.config.audio.sample_rate
