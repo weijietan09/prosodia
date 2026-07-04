@@ -40,7 +40,7 @@ dependencies = [
 dev = [
     "pytest>=7.4",
     "pytest-cov>=4.1",
-    "ruff>=0.6",
+    "ruff>=0.15.20",
     "mypy>=1.8",
     "types-PyYAML",
     "pre-commit>=3.5",
