@@ -91,15 +91,18 @@ class VarianceAdaptor(nn.Module):
         self,
         x: torch.Tensor,
         padding_mask: torch.Tensor | None = None,
+        d_control: float = 1.0,
+        p_control: float = 1.0,
+        e_control: float = 1.0,
     ) -> tuple[torch.Tensor, torch.Tensor, dict[str, torch.Tensor]]:
         log_duration = self.duration_predictor(x, padding_mask)
-        pitch = self.pitch_predictor(x, padding_mask)
-        energy = self.energy_predictor(x, padding_mask)
+        pitch = self.pitch_predictor(x, padding_mask) * p_control
+        energy = self.energy_predictor(x, padding_mask) * e_control
 
         x = x + self._embed(pitch, self.pitch_bins, self.pitch_embed)
         x = x + self._embed(energy, self.energy_bins, self.energy_embed)
 
-        durations = torch.round(torch.exp(log_duration) - 1.0).clamp(min=0)
+        durations = torch.round((torch.exp(log_duration) - 1.0) * d_control).clamp(min=0)
         if padding_mask is not None:
             durations = durations.masked_fill(padding_mask, 0)
 
