@@ -1,0 +1,10 @@
+# 流式推理配置（单位：梅尔帧）。
+#
+# chunk_frames    每个出声块的帧数，越小首包越快、开销越大。
+# lookahead_frames 交给声码器的前瞻上下文帧数，缓解块边界相位不连续。
+# overlap_frames  相邻块交叉淡化的重叠帧数，用于消除块边界咔哒声。
+
+streaming:
+  chunk_frames: 32
+  lookahead_frames: 4
+  overlap_frames: 8
