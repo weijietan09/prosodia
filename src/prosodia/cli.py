@@ -30,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_synth_parser(sub)
     _add_stream_parser(sub)
     _add_prompt_parser(sub)
+    _add_emotions_parser(sub)
     return parser
 
 
@@ -60,6 +61,11 @@ def _add_prompt_parser(sub: argparse._SubParsersAction) -> None:
     p = sub.add_parser("prompt", help="解析提示并打印控制量")
     p.add_argument("prompt", help="风格 / 情感提示")
     p.set_defaults(handler=_cmd_prompt)
+
+
+def _add_emotions_parser(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("emotions", help="列出内置情感及 VAD 锚点")
+    p.set_defaults(handler=_cmd_emotions)
 
 
 def _controls_from_args(args: argparse.Namespace) -> SynthesisControls:
@@ -126,6 +132,16 @@ def _cmd_prompt(args: argparse.Namespace) -> int:
     print(f"提示：{args.prompt}")
     print(f"控制量：{controls.describe()}")
     print(f"VAD：valence={vad.valence:.2f} arousal={vad.arousal:.2f} dominance={vad.dominance:.2f}")
+    return 0
+
+
+def _cmd_emotions(args: argparse.Namespace) -> int:
+    from prosodia.control.emotion import anchor, emotion_names
+
+    print(f"{'情感':<10} {'valence':>8} {'arousal':>8} {'dominance':>10}")
+    for name in emotion_names():
+        v = anchor(name)
+        print(f"{name:<10} {v.valence:>8.2f} {v.arousal:>8.2f} {v.dominance:>10.2f}")
     return 0
 
 
