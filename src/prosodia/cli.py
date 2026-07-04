@@ -29,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_synth_parser(sub)
     _add_stream_parser(sub)
+    _add_prompt_parser(sub)
     return parser
 
 
@@ -53,6 +54,12 @@ def _add_stream_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--prompt", default=None, help="风格 / 情感提示")
     p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
     p.set_defaults(handler=_cmd_stream)
+
+
+def _add_prompt_parser(sub: argparse._SubParsersAction) -> None:
+    p = sub.add_parser("prompt", help="解析提示并打印控制量")
+    p.add_argument("prompt", help="风格 / 情感提示")
+    p.set_defaults(handler=_cmd_prompt)
 
 
 def _controls_from_args(args: argparse.Namespace) -> SynthesisControls:
@@ -107,6 +114,18 @@ def _cmd_stream(args: argparse.Namespace) -> int:
     save_wav(args.out, wav, streamer.synth.sample_rate)
     duration = wav.shape[0] / streamer.synth.sample_rate
     print(f"已写出 {args.out}（{len(chunks)} 块，共 {duration:.2f}s）")
+    return 0
+
+
+def _cmd_prompt(args: argparse.Namespace) -> int:
+    from prosodia.control.emotion import vad_for
+    from prosodia.prompt.parser import parse_prompt
+
+    controls = parse_prompt(args.prompt)
+    vad = vad_for(controls.emotion, controls.intensity)
+    print(f"提示：{args.prompt}")
+    print(f"控制量：{controls.describe()}")
+    print(f"VAD：valence={vad.valence:.2f} arousal={vad.arousal:.2f} dominance={vad.dominance:.2f}")
     return 0
 
 
