@@ -45,6 +45,8 @@ def _add_synth_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--energy", type=float, default=None, help="能量倍率")
     p.add_argument("--intensity", type=float, default=None, help="情感强度")
     p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
+    p.add_argument("--device", default="cpu", help="推理设备，如 cpu / cuda")
+    p.add_argument("--seed", type=int, default=None, help="随机种子（可复现）")
     p.set_defaults(handler=_cmd_synth)
 
 
@@ -54,6 +56,8 @@ def _add_stream_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("-o", "--out", default="stream.wav", help="输出 wav 路径")
     p.add_argument("--prompt", default=None, help="风格 / 情感提示")
     p.add_argument("--no-cfg", action="store_true", help="关闭分类器无关引导")
+    p.add_argument("--device", default="cpu", help="推理设备，如 cpu / cuda")
+    p.add_argument("--seed", type=int, default=None, help="随机种子（可复现）")
     p.set_defaults(handler=_cmd_stream)
 
 
@@ -89,9 +93,12 @@ def _controls_from_args(args: argparse.Namespace) -> SynthesisControls:
 def _cmd_synth(args: argparse.Namespace) -> int:
     from prosodia.audio.io import save_wav
     from prosodia.synth import Synthesizer
+    from prosodia.utils.seed import seed_everything
 
+    if args.seed is not None:
+        seed_everything(args.seed)
     controls = _controls_from_args(args)
-    synth = Synthesizer()
+    synth = Synthesizer(device=args.device)
     wav = synth.synthesize(args.text, controls=controls, use_cfg=not args.no_cfg)
     save_wav(args.out, wav, synth.sample_rate)
     duration = wav.shape[0] / synth.sample_rate
@@ -104,9 +111,13 @@ def _cmd_stream(args: argparse.Namespace) -> int:
 
     from prosodia.audio.io import save_wav
     from prosodia.stream import StreamingSynthesizer
+    from prosodia.synth import Synthesizer
+    from prosodia.utils.seed import seed_everything
 
+    if args.seed is not None:
+        seed_everything(args.seed)
     controls = _controls_from_args(args)
-    streamer = StreamingSynthesizer()
+    streamer = StreamingSynthesizer(synthesizer=Synthesizer(device=args.device))
     chunks: list[np.ndarray] = []
     for i, chunk in enumerate(
         streamer.stream(args.text, controls=controls, use_cfg=not args.no_cfg)
