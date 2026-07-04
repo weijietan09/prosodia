@@ -7,11 +7,25 @@
 
 from __future__ import annotations
 
+from typing import Protocol, runtime_checkable
+
 import torch
 from torch import nn
 
 from prosodia.audio.mel import linear_to_mel_basis, mel_filterbank
 from prosodia.audio.stft import istft, stft
+from prosodia.registry import Registry
+
+
+@runtime_checkable
+class Vocoder(Protocol):
+    """声码器接口：对数梅尔谱 ``(B, n_mels, T)`` -> 波形 ``(B, samples)``。
+
+    任何实现该调用签名的对象都可作为声码器插入合成流水线，方便后续替换为
+    HiFi-GAN、Vocos 等神经声码器。
+    """
+
+    def __call__(self, log_mel: torch.Tensor) -> torch.Tensor: ...
 
 
 class GriffinLimVocoder(nn.Module):
@@ -63,3 +77,8 @@ class GriffinLimVocoder(nn.Module):
             spec = mag * phase
         wav = istft(spec, self.n_fft, self.hop_length, self.win_length, length=length)
         return wav
+
+
+# 声码器注册表：名字 -> 实现类，供配置按名选择。
+VOCODERS: Registry[type] = Registry("vocoder")
+VOCODERS.register("griffinlim", GriffinLimVocoder)
