@@ -13,12 +13,16 @@ import unicodedata
 
 _WS = re.compile(r"\s+")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# 零宽字符（零宽空格 / 连接符 / BOM 等）在复制粘贴的文本里很常见，需先剔除，
+# 否则会被误当作有效字符送入 g2p。
+_ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff]")
 
 
 def normalize_text(text: str) -> str:
     """返回规整后的文本。"""
 
     text = unicodedata.normalize("NFKC", text)
+    text = _ZERO_WIDTH.sub("", text)
     text = _CONTROL.sub("", text)
     text = _WS.sub(" ", text)
     return text.strip()
