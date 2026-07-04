@@ -23,17 +23,71 @@ WORD_BOUNDARY = "<wb>"
 SPECIAL = [PAD, BOS, EOS, UNK, SIL, WORD_BOUNDARY]
 
 # 汉语拼音声母
-INITIALS = (
-    "b p m f d t n l g k h j q x zh ch sh r z c s y w".split()
-)
+INITIALS = [
+    "b",
+    "p",
+    "m",
+    "f",
+    "d",
+    "t",
+    "n",
+    "l",
+    "g",
+    "k",
+    "h",
+    "j",
+    "q",
+    "x",
+    "zh",
+    "ch",
+    "sh",
+    "r",
+    "z",
+    "c",
+    "s",
+    "y",
+    "w",
+]
 
 # 汉语拼音韵母（含介音组合，覆盖普通话常见音节）
-FINALS = (
-    "a o e i u v er ai ei ao ou an en ang eng ong "
-    "ia ie iao iu ian in iang ing iong "
-    "ua uo uai ui uan un uang ueng "
-    "ve van vn"
-).split()
+FINALS = [
+    "a",
+    "o",
+    "e",
+    "i",
+    "u",
+    "v",
+    "er",
+    "ai",
+    "ei",
+    "ao",
+    "ou",
+    "an",
+    "en",
+    "ang",
+    "eng",
+    "ong",
+    "ia",
+    "ie",
+    "iao",
+    "iu",
+    "ian",
+    "in",
+    "iang",
+    "ing",
+    "iong",
+    "ua",
+    "uo",
+    "uai",
+    "ui",
+    "uan",
+    "un",
+    "uang",
+    "ueng",
+    "ve",
+    "van",
+    "vn",
+]
 
 TONES = ["tone1", "tone2", "tone3", "tone4", "tone5"]
 
