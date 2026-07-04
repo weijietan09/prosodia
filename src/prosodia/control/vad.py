@@ -20,6 +20,20 @@ def _clip(x: float) -> float:
 
 
 @dataclass(frozen=True)
+class Spherical:
+    """VAD 的球坐标表示。
+
+    ``radius`` 天然对应“情感强度”，``azimuth`` / ``elevation`` 描述情感在
+    VAD 球面上的方向。把强度与方向解耦后，可以固定情感只调强度，或固定强度
+    在情感之间平滑旋转。
+    """
+
+    radius: float = 0.0
+    azimuth: float = 0.0
+    elevation: float = 0.0
+
+
+@dataclass(frozen=True)
 class VADPoint:
     """VAD 空间中的一点。"""
 
@@ -61,3 +75,26 @@ class VADPoint:
         da = self.arousal - other.arousal
         dd = self.dominance - other.dominance
         return math.sqrt(dv * dv + da * da + dd * dd)
+
+    def to_spherical(self) -> Spherical:
+        """转换到球坐标（radius=强度，azimuth/elevation=方向）。"""
+
+        radius = math.sqrt(
+            self.valence**2 + self.arousal**2 + self.dominance**2
+        )
+        if radius < 1e-8:
+            return Spherical(0.0, 0.0, 0.0)
+        azimuth = math.atan2(self.arousal, self.valence)
+        elevation = math.asin(max(-1.0, min(1.0, self.dominance / radius)))
+        return Spherical(radius, azimuth, elevation)
+
+    @classmethod
+    def from_spherical(cls, sph: Spherical) -> VADPoint:
+        """由球坐标还原 VAD 点。"""
+
+        cos_e = math.cos(sph.elevation)
+        return cls(
+            sph.radius * cos_e * math.cos(sph.azimuth),
+            sph.radius * cos_e * math.sin(sph.azimuth),
+            sph.radius * math.sin(sph.elevation),
+        )
