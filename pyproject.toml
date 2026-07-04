@@ -43,7 +43,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.8",
     "types-PyYAML",
-    "pre-commit>=3.5",
+    "pre-commit>=4.6.0",
 ]
 
 [project.urls]
