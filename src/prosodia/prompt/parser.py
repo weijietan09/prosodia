@@ -24,7 +24,16 @@ class PromptParser:
         tp = tokenize(prompt)
         emotion = self._match_emotion(tp)
         intensity = self._match_intensity(tp)
-        return SynthesisControls(emotion=emotion, intensity=intensity)
+        speed = self._match_scalar(tp, lexicon.SPEED_KEYWORDS)
+        pitch = self._match_scalar(tp, lexicon.PITCH_KEYWORDS)
+        energy = self._match_scalar(tp, lexicon.ENERGY_KEYWORDS)
+        return SynthesisControls(
+            emotion=emotion,
+            intensity=intensity,
+            speed=speed,
+            pitch=pitch,
+            energy=energy,
+        )
 
     def _match_emotion(self, tp: TokenizedPrompt) -> str | None:
         for keyword, name in lexicon.EMOTION_KEYWORDS.items():
@@ -39,6 +48,16 @@ class PromptParser:
                 intensity *= mult
                 break
         return intensity
+
+    @staticmethod
+    def _match_scalar(tp: TokenizedPrompt, table: dict[str, float]) -> float:
+        """累乘所有命中的韵律触发词；未命中则保持中性 1.0。"""
+
+        value = 1.0
+        for keyword, factor in table.items():
+            if tp.contains(keyword):
+                value *= factor
+        return value
 
 
 def parse_prompt(prompt: str) -> SynthesisControls:
